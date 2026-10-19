@@ -901,7 +901,7 @@ export default function Home() {
                 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                   <label style={{ fontWeight: 600, color: 'var(--primary)', fontSize: '1.1rem' }}>
-                    {style === 'Vocabulary' ? '✍️ Sentence Practice (단어 활용 영작)' : '✍️ English Writing'}
+                    {style === 'Vocabulary' ? '✍️ Sentence Practice' : '✍️ English Writing'}
                   </label>
                   {style === 'Vocabulary' && vocabData ? (
                     <div style={{ marginBottom: '0.75rem' }}>
