@@ -304,12 +304,13 @@ Provide:
 3. "levelBadge": CEFR level and 5-star difficulty rating formatted like "B2 Upper-Int · ★★★☆☆", "C1 Advanced · ★★★★☆", or "C2 Mastery · ★★★★★".
 4. "usageTag": A short Korean tag indicating real-world frequency and register (e.g., "일상/회화 빈출 🔥", "비즈니스/뉴스 필수 💼", "학술/에세이 빈출 📚", "고급 문어체/격식 🏛️", "원어민 필수 구동사/숙어 💡").
 5. "meaning": Clear explanation of the word/phrase's meaning, type (명사/동사/형용사/구동사/숙어), and nuance in Korean.
-6. "exampleSentence": A natural, high-quality English example sentence using the word or phrase in context.
-7. "exampleTranslation": Korean translation of the exampleSentence.
-8. "koreanPrompt": A Korean sentence (different from the example sentence!) for the user to translate/write in English using this target word or phrase.
+6. "etymology": Clear, interesting, and easy-to-understand explanation of the word or phrase's etymology/origin in Korean (e.g., 라틴어/그리스어 어근, 접두사·접미사 결합 원리, 또는 구동사·숙어의 유래와 이미지 연상법을 2~4문장으로 친절하게 설명).
+7. "exampleSentence": A natural, high-quality English example sentence using the word or phrase in context.
+8. "exampleTranslation": Korean translation of the exampleSentence.
+9. "koreanPrompt": A Korean sentence (different from the example sentence!) for the user to translate/write in English using this target word or phrase.
 
 Return the response STRICTLY as raw JSON with this exact structure:
-{"word": "...", "pronunciation": "...", "levelBadge": "...", "usageTag": "...", "meaning": "...", "exampleSentence": "...", "exampleTranslation": "...", "koreanPrompt": "..."}
+{"word": "...", "pronunciation": "...", "levelBadge": "...", "usageTag": "...", "meaning": "...", "etymology": "...", "exampleSentence": "...", "exampleTranslation": "...", "koreanPrompt": "..."}
 Do not include markdown formatting like \`\`\`json.`;
 
       const result = await model.generateContent(vocabPrompt);

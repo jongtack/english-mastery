@@ -5,7 +5,7 @@
 
 import { useEffect, useState, useRef } from 'react';
 import { useAppStore } from '@/store/useAppStore';
-import { Calendar as CalendarIcon, PenTool, Sparkles, CheckCircle2, History, ChevronLeft, ChevronRight, BarChart3, Trash2, RefreshCcw, Volume2 } from 'lucide-react';
+import { Calendar as CalendarIcon, PenTool, Sparkles, CheckCircle2, History, ChevronLeft, ChevronRight, BarChart3, Trash2, RefreshCcw, Volume2, X, BookOpen } from 'lucide-react';
 import { 
   format, 
   startOfMonth, 
@@ -43,6 +43,8 @@ export default function Home() {
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
   const [authError, setAuthError] = useState('');
   const [chatInput, setChatInput] = useState('');
+  const [showEtymologyModal, setShowEtymologyModal] = useState(false);
+  const [isLoadingTopic, setIsLoadingTopic] = useState(false);
   
   const [view, setView] = useState<'practice' | 'history' | 'analytics'>('practice');
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -54,10 +56,21 @@ export default function Home() {
   useEffect(() => {
     if (textareaRef.current) {
       textareaRef.current.style.height = 'auto';
-      const minH = style === 'Vocabulary' ? 100 : 150;
+      const minH = style === 'Vocabulary' ? 100 : style === 'Diary' ? 200 : 150;
       textareaRef.current.style.height = `${Math.max(minH, textareaRef.current.scrollHeight)}px`;
     }
   }, [englishText, style]);
+
+  useEffect(() => {
+    if (!showEtymologyModal) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setShowEtymologyModal(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [showEtymologyModal]);
 
   useEffect(() => {
     if (chatInputRef.current) {
@@ -184,7 +197,11 @@ export default function Home() {
 
   useEffect(() => {
     if (isAuthenticated && !topic && view === 'practice') {
-      fetchTopic();
+      if (style === 'Diary') {
+        setTopic(`[Diary] ${format(new Date(), 'yyyy-MM-dd')}`);
+      } else {
+        fetchTopic();
+      }
     }
   }, [view, isAuthenticated]);
 
@@ -269,7 +286,13 @@ export default function Home() {
     const styleToUse = overrideStyle || style;
     const levelToUse = overrideLevel || level;
     const vocabLevelToUse = overrideVocabLevel || vocabLevel;
+    setShowEtymologyModal(false);
     reset(); // Reset topic to show loading state and clear old texts
+    if (styleToUse === 'Diary') {
+      setTopic(`[Diary] ${format(new Date(), 'yyyy-MM-dd')}`);
+      return;
+    }
+    setIsLoadingTopic(true);
     try {
       const { recentTopics } = useAppStore.getState();
       const res = await fetch('/api/topic', {
@@ -293,6 +316,8 @@ export default function Home() {
       console.error(error);
       alert("Network error fetching topic.");
       setTopic("Network Error");
+    } finally {
+      setIsLoadingTopic(false);
     }
   }
 
@@ -339,6 +364,7 @@ export default function Home() {
 
   const handleSubmit = async () => {
     let finalEnglishText = englishText;
+    const effectiveTopic = style === 'Diary' ? (topic || `[Diary] ${format(new Date(), 'yyyy-MM-dd')}`) : topic;
     
     if (style === 'Conversation') {
       if (conversationHistory.length === 0) {
@@ -348,7 +374,7 @@ export default function Home() {
       finalEnglishText = conversationHistory.map(m => `${m.role}: ${m.text}`).join('\n');
     } else {
       if (englishText.trim().length === 0) {
-        alert("영어 영작문을 입력해 주세요.");
+        alert(style === 'Diary' ? "영어 일기를 작성해 주세요." : "영어 영작문을 입력해 주세요.");
         return;
       }
     }
@@ -365,7 +391,7 @@ export default function Home() {
       const res = await fetch('/api/feedback', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ topic, englishText: finalEnglishText, conversationHistory, style, vocabData })
+        body: JSON.stringify({ topic: effectiveTopic, englishText: finalEnglishText, conversationHistory, style, vocabData })
       });
       
       if (!res.ok) throw new Error('Failed to fetch feedback');
@@ -435,7 +461,7 @@ export default function Home() {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ 
-            topic, englishText: finalEnglishText, 
+            topic: effectiveTopic, englishText: finalEnglishText, 
             exampleText: finalExample, 
             feedback: finalFeedback, 
             score: finalScore 
@@ -677,26 +703,28 @@ export default function Home() {
                 <section className="glass-panel panel-content" style={{ textAlign: 'center', position: 'relative' }}>
               <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem' }}>
                 <h2 style={{ fontSize: '1.2rem', color: 'var(--secondary)', textTransform: 'uppercase', letterSpacing: '2px', margin: 0 }}>
-                  {style === 'Vocabulary' ? "Today's Vocabulary" : "Today's Topic"}
+                  {style === 'Diary' ? "Today's Diary" : style === 'Vocabulary' ? "Today's Vocabulary" : "Today's Topic"}
                 </h2>
-                <button 
-                  onClick={() => fetchTopic()} 
-                  disabled={!topic}
-                  style={{ background: 'none', border: 'none', color: 'var(--accent)', cursor: 'pointer', padding: '0.25rem', opacity: topic ? 1 : 0.5 }}
-                  title={style === 'Vocabulary' ? "Generate new word" : "Generate new topic"}
-                >
-                  <RefreshCcw size={18} className={!topic ? 'animate-spin' : ''} />
-                </button>
+                {style !== 'Diary' && (
+                  <button 
+                    onClick={() => fetchTopic()} 
+                    disabled={isLoadingTopic}
+                    style={{ background: 'none', border: 'none', color: 'var(--accent)', cursor: 'pointer', padding: '0.25rem', opacity: isLoadingTopic ? 0.5 : 1 }}
+                    title={style === 'Vocabulary' ? "Generate new word" : "Generate new topic"}
+                  >
+                    <RefreshCcw size={18} className={isLoadingTopic ? 'animate-spin' : ''} />
+                  </button>
+                )}
               </div>
               
-              <div style={{ display: 'flex', justifyContent: 'center', gap: '0.4rem', marginBottom: '0.5rem', flexWrap: 'nowrap', width: '100%' }}>
-                {['Vocabulary', 'Essay', 'Conversation'].map(s => (
+              <div style={{ display: 'flex', justifyContent: 'center', gap: '0.35rem', marginBottom: style === 'Diary' ? '1.25rem' : '0.5rem', flexWrap: 'wrap', width: '100%' }}>
+                {['Diary', 'Essay', 'Conversation', 'Vocabulary'].map(s => (
                   <button
                     key={s}
-                    disabled={!topic}
+                    disabled={isLoadingTopic}
                     onClick={() => {
                       if (style !== s) {
-                        setStyle(s as 'Essay' | 'Conversation' | 'Vocabulary');
+                        setStyle(s as 'Diary' | 'Vocabulary' | 'Essay' | 'Conversation');
                         fetchTopic(s);
                       }
                     }}
@@ -704,13 +732,13 @@ export default function Home() {
                       background: style === s ? 'var(--primary)' : 'transparent',
                       color: style === s ? 'white' : 'var(--foreground)',
                       border: `1px solid var(--primary)`,
-                      padding: '0.4rem 0.7rem',
+                      padding: '0.4rem 0.65rem',
                       borderRadius: '2rem',
                       fontSize: '0.85rem',
                       fontWeight: 600,
-                      cursor: !topic ? 'not-allowed' : 'pointer',
+                      cursor: isLoadingTopic ? 'not-allowed' : 'pointer',
                       transition: 'all 0.2s',
-                      opacity: !topic ? 0.5 : 1,
+                      opacity: isLoadingTopic ? 0.5 : 1,
                       flex: '0 1 auto',
                       textAlign: 'center',
                       whiteSpace: 'nowrap'
@@ -726,7 +754,7 @@ export default function Home() {
                   {['Middle', 'High', 'College', 'Business'].map(vl => (
                     <button
                       key={vl}
-                      disabled={!topic}
+                      disabled={isLoadingTopic}
                       onClick={() => {
                         if (vocabLevel !== vl) {
                           setVocabLevel(vl as 'Middle' | 'High' | 'College' | 'Business');
@@ -741,9 +769,9 @@ export default function Home() {
                         borderRadius: '0.5rem',
                         fontSize: '0.75rem',
                         fontWeight: vocabLevel === vl ? 700 : 500,
-                        cursor: !topic ? 'not-allowed' : 'pointer',
+                        cursor: isLoadingTopic ? 'not-allowed' : 'pointer',
                         transition: 'all 0.2s',
-                        opacity: !topic ? 0.5 : (vocabLevel === vl ? 1 : 0.6),
+                        opacity: isLoadingTopic ? 0.5 : (vocabLevel === vl ? 1 : 0.6),
                         flex: '0 1 auto',
                         textAlign: 'center',
                         whiteSpace: 'nowrap'
@@ -753,12 +781,12 @@ export default function Home() {
                     </button>
                   ))}
                 </div>
-              ) : (
+              ) : style !== 'Diary' ? (
                 <div style={{ display: 'flex', justifyContent: 'center', gap: '0.25rem', marginBottom: '1.5rem', flexWrap: 'nowrap', width: '100%' }}>
                   {['Beginner', 'Intermediate'].map(l => (
                     <button
                       key={l}
-                      disabled={!topic}
+                      disabled={isLoadingTopic}
                       onClick={() => {
                         if (level !== l) {
                           setLevel(l as 'Beginner' | 'Intermediate');
@@ -773,9 +801,9 @@ export default function Home() {
                         borderRadius: '0.5rem',
                         fontSize: '0.75rem',
                         fontWeight: level === l ? 700 : 500,
-                        cursor: !topic ? 'not-allowed' : 'pointer',
+                        cursor: isLoadingTopic ? 'not-allowed' : 'pointer',
                         transition: 'all 0.2s',
-                        opacity: !topic ? 0.5 : (level === l ? 1 : 0.6),
+                        opacity: isLoadingTopic ? 0.5 : (level === l ? 1 : 0.6),
                         flex: '0 1 auto',
                         textAlign: 'center',
                         whiteSpace: 'nowrap'
@@ -785,13 +813,22 @@ export default function Home() {
                     </button>
                   ))}
                 </div>
-              )}
+              ) : null}
               
-              {topic ? (
+              {style === 'Diary' ? (
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.35rem' }}>
+                  <p style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--primary)', margin: 0 }}>
+                    📅 {format(new Date(), 'MMMM d, yyyy (EEEE)')}
+                  </p>
+                  <p style={{ fontSize: '0.95rem', opacity: 0.8, margin: 0, lineHeight: 1.4 }}>
+                    주제에 구애받지 않고 오늘 하루 있었던 일이나 생각을 영어로 자유롭게 일기로 써 보세요.
+                  </p>
+                </div>
+              ) : !isLoadingTopic && topic ? (
                 style === 'Vocabulary' && vocabData ? (
                   <div style={{ textAlign: 'left', background: 'var(--surface)', padding: '1.5rem', borderRadius: '1rem', border: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
                         <h3 style={{ fontSize: '1.8rem', fontWeight: 800, color: 'var(--primary)', margin: 0, wordSpacing: '0.2em' }}>
                           {vocabData.word}
                         </h3>
@@ -816,6 +853,29 @@ export default function Home() {
                           title="발음 듣기 (Listen)"
                         >
                           <Volume2 size={20} />
+                        </button>
+                        <button
+                          onClick={() => setShowEtymologyModal(true)}
+                          style={{
+                            background: 'rgba(139, 92, 246, 0.14)',
+                            color: 'var(--accent)',
+                            border: '1px solid rgba(139, 92, 246, 0.3)',
+                            borderRadius: '2rem',
+                            height: '36px',
+                            padding: '0 0.8rem',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            gap: '0.3rem',
+                            fontSize: '0.82rem',
+                            fontWeight: 600,
+                            cursor: 'pointer',
+                            transition: 'all 0.2s',
+                            whiteSpace: 'nowrap'
+                          }}
+                          title="단어 어원 보기 (Etymology)"
+                        >
+                          <BookOpen size={15} /> 어원
                         </button>
                       </div>
 
@@ -901,7 +961,7 @@ export default function Home() {
                 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                   <label style={{ fontWeight: 600, color: 'var(--primary)', fontSize: '1.1rem' }}>
-                    {style === 'Vocabulary' ? '✍️ Sentence Practice' : '✍️ English Writing'}
+                    {style === 'Diary' ? '📓 English Diary' : style === 'Vocabulary' ? '✍️ Sentence Practice' : '✍️ English Writing'}
                   </label>
                   {style === 'Vocabulary' && vocabData ? (
                     <div style={{ marginBottom: '0.75rem' }}>
@@ -912,6 +972,8 @@ export default function Home() {
                         🇰🇷 &ldquo;{vocabData.koreanPrompt}&rdquo;
                       </div>
                     </div>
+                  ) : style === 'Diary' ? (
+                    <p style={{ fontSize: '0.9rem', opacity: 0.8, marginBottom: '0.5rem' }}>오늘 있었던 일, 감정, 생각 등을 영어로 자유롭게 작성하시면 AI가 자연스럽게 교정해 드립니다.</p>
                   ) : (
                     <p style={{ fontSize: '0.9rem', opacity: 0.8, marginBottom: '0.5rem' }}>주제에 맞춰 영어로 자유롭게 글을 작성해 보세요.</p>
                   )}
@@ -980,9 +1042,15 @@ export default function Home() {
                       className="textarea-field" 
                       value={englishText}
                       onChange={(e) => setEnglishText(e.target.value)}
-                      placeholder={style === 'Vocabulary' && vocabData ? `Write your English sentence using "${vocabData.word}"...` : "Write your English text here..."}
+                      placeholder={
+                        style === 'Diary'
+                          ? "Write your English diary freely..."
+                          : style === 'Vocabulary' && vocabData
+                          ? `Write your English sentence using "${vocabData.word}"...`
+                          : "Write your English text here..."
+                      }
                       disabled={feedbackData !== null}
-                      style={{ minHeight: style === 'Vocabulary' ? '100px' : '150px', overflow: 'hidden', resize: 'none' }}
+                      style={{ minHeight: style === 'Vocabulary' ? '100px' : style === 'Diary' ? '200px' : '150px', overflow: 'hidden', resize: 'none' }}
                     />
                   )}
                 </div>
@@ -1017,7 +1085,9 @@ export default function Home() {
 
                       {feedbackData && feedbackData.exampleText && (
                         <div>
-                          <h4 style={{ color: 'var(--primary-hover)', marginBottom: '0.5rem' }}>✨ 원어민 모범 예시 (High-Quality Example)</h4>
+                          <h4 style={{ color: 'var(--primary-hover)', marginBottom: '0.5rem' }}>
+                            {style === 'Diary' ? '✨ 원어민 스타일 교정본 (Polished Diary)' : '✨ 원어민 모범 예시 (High-Quality Example)'}
+                          </h4>
                           <p style={{ fontSize: '1.1rem', lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>{feedbackData.exampleText}</p>
                         </div>
                       )}
@@ -1028,12 +1098,12 @@ export default function Home() {
 
                <div style={{ marginTop: '2rem', display: 'flex', justifyContent: 'flex-end', gap: '1rem' }}>
                 {feedbackData !== null ? (
-                  <button className="btn-primary" onClick={() => { reset(); fetchTopic(); }}>
-                    새로운 작문 시작 (New Practice)
+                  <button className="btn-primary" onClick={() => fetchTopic()}>
+                    {style === 'Diary' ? '새 일기 작성 (New Diary)' : '새로운 작문 시작 (New Practice)'}
                   </button>
                 ) : (
-                  <button className="btn-primary" onClick={handleSubmit} disabled={isSubmitting || !topic}>
-                    {isSubmitting ? 'AI 평가 중...' : '제출 및 피드백 받기'}
+                  <button className="btn-primary" onClick={handleSubmit} disabled={isSubmitting || isLoadingTopic || (style !== 'Diary' && !topic)}>
+                    {isSubmitting ? (style === 'Diary' ? 'AI 교정 중...' : 'AI 평가 중...') : (style === 'Diary' ? '제출 및 영어 교정 받기' : '제출 및 피드백 받기')}
                   </button>
                 )}
               </div>
@@ -1263,6 +1333,79 @@ export default function Home() {
 
         </div>
       </div>
+
+      {/* Etymology Popup Modal */}
+      {showEtymologyModal && vocabData && (
+        <div
+          onClick={() => setShowEtymologyModal(false)}
+          onTouchStart={(e) => e.stopPropagation()}
+          onTouchMove={(e) => e.stopPropagation()}
+          onTouchEnd={(e) => e.stopPropagation()}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 1000,
+            background: 'rgba(0, 0, 0, 0.5)',
+            backdropFilter: 'blur(4px)',
+            WebkitBackdropFilter: 'blur(4px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '1rem'
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              background: 'var(--surface)',
+              color: 'var(--foreground)',
+              border: '1px solid var(--border)',
+              borderRadius: '1.25rem',
+              maxWidth: '480px',
+              width: '100%',
+              padding: '1.5rem',
+              boxShadow: 'var(--shadow-lg)',
+              position: 'relative',
+              maxHeight: '80vh',
+              overflowY: 'auto'
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1rem', marginBottom: '1rem', borderBottom: '1px solid var(--border)', paddingBottom: '0.75rem' }}>
+              <div>
+                <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--accent)', textTransform: 'uppercase', letterSpacing: '1px', display: 'block', marginBottom: '0.2rem' }}>
+                  어원 (Etymology)
+                </span>
+                <h3 style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--primary)', margin: 0, wordSpacing: '0.2em' }}>
+                  {vocabData.word}
+                </h3>
+              </div>
+              <button
+                onClick={() => setShowEtymologyModal(false)}
+                aria-label="닫기"
+                title="닫기"
+                style={{
+                  background: 'rgba(128, 128, 128, 0.12)',
+                  border: 'none',
+                  borderRadius: '50%',
+                  width: '32px',
+                  height: '32px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: 'var(--foreground)',
+                  cursor: 'pointer',
+                  flexShrink: 0
+                }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <p style={{ fontSize: '1rem', lineHeight: 1.7, margin: 0, whiteSpace: 'pre-wrap' }}>
+              {vocabData.etymology || '이 단어의 어원 정보가 제공되지 않았습니다.'}
+            </p>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

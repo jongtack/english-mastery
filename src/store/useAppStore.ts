@@ -17,6 +17,7 @@ export interface VocabularyData {
   levelBadge?: string;
   usageTag?: string;
   meaning: string;
+  etymology?: string;
   exampleSentence: string;
   exampleTranslation?: string;
   koreanPrompt: string;
@@ -27,7 +28,7 @@ interface AppState {
   englishText: string;
   feedbackData: FeedbackData | null;
   isSubmitting: boolean;
-  style: 'Essay' | 'Conversation' | 'Vocabulary';
+  style: 'Diary' | 'Vocabulary' | 'Essay' | 'Conversation';
   level: 'Beginner' | 'Intermediate';
   vocabLevel: 'Middle' | 'High' | 'College' | 'Business';
   recentTopics: string[];
@@ -38,7 +39,7 @@ interface AppState {
   setEnglishText: (text: string) => void;
   setFeedbackData: (data: FeedbackData | null) => void;
   setIsSubmitting: (isSubmitting: boolean) => void;
-  setStyle: (style: 'Essay' | 'Conversation' | 'Vocabulary') => void;
+  setStyle: (style: 'Diary' | 'Vocabulary' | 'Essay' | 'Conversation') => void;
   setLevel: (level: 'Beginner' | 'Intermediate') => void;
   setVocabLevel: (vocabLevel: 'Middle' | 'High' | 'College' | 'Business') => void;
   setConversationHistory: (history: ConversationMessage[] | ((prev: ConversationMessage[]) => ConversationMessage[])) => void;
@@ -52,7 +53,7 @@ export const useAppStore = create<AppState>((set) => ({
   englishText: '',
   feedbackData: null,
   isSubmitting: false,
-  style: 'Vocabulary',
+  style: 'Diary',
   level: 'Beginner',
   vocabLevel: 'High',
   recentTopics: [],
@@ -61,6 +62,9 @@ export const useAppStore = create<AppState>((set) => ({
   vocabData: null,
   setTopic: (topic) => set((state) => {
     if (state.topic === topic) return state;
+    if (topic.startsWith('[Diary]')) {
+      return { topic };
+    }
     const newRecent = [topic, ...state.recentTopics].slice(0, 100);
     return { topic, recentTopics: newRecent };
   }),
