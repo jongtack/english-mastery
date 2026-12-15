@@ -77,7 +77,7 @@ export async function POST(req: Request) {
 [Number between 0 and 100]
 
 ---FEEDBACK---
-[Detailed explanation, grammar corrections, and tips for better expressions. Write this feedback in Korean.]
+[Detailed explanation, grammar corrections, and tips for better expressions. Write this feedback in Korean. Use clean, properly paired Markdown bold (**...**) without stray, nested, or unbalanced asterisks. NEVER wrap English sentences in backticks (\`...\`), code blocks, or 4-space indentation — use plain quotes ("...") instead.]
 
 ---EXAMPLE---
 [${isConversation ? 'A high-quality, native-like dialogue example for the given topic. Max 10 lines.' : isVocabulary ? 'High-quality model English sentence(s) translating the Korean prompt using the target word.' : isDiary ? 'A naturally corrected and polished native-like version of the user\'s diary entry.' : 'A high-quality, native-like example of writing for the given topic. MUST be exactly 1 paragraph and 10 sentences or fewer.'}]

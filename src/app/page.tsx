@@ -22,6 +22,7 @@ import {
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { normalizeKoreanMarkdown, remarkStripHairSpace } from '@/lib/markdown';
 
 export default function Home() {
   const { 
@@ -1078,7 +1079,9 @@ export default function Home() {
                         <div style={{ marginBottom: '1.5rem' }}>
                           <h4 style={{ color: 'var(--secondary)', marginBottom: '0.5rem' }}>💡 상세 피드백 및 개선 팁</h4>
                           <div style={{ fontSize: '1rem', opacity: 0.9, lineHeight: 1.6 }} className="markdown-body">
-                            <ReactMarkdown remarkPlugins={[remarkGfm]}>{feedbackData.feedback}</ReactMarkdown>
+                            <ReactMarkdown remarkPlugins={[remarkGfm, remarkStripHairSpace]}>
+                              {normalizeKoreanMarkdown(feedbackData.feedback, isSubmitting)}
+                            </ReactMarkdown>
                           </div>
                         </div>
                       )}
@@ -1088,7 +1091,11 @@ export default function Home() {
                           <h4 style={{ color: 'var(--primary-hover)', marginBottom: '0.5rem' }}>
                             {style === 'Diary' ? '✨ 원어민 스타일 교정본 (Polished Diary)' : '✨ 원어민 모범 예시 (High-Quality Example)'}
                           </h4>
-                          <p style={{ fontSize: '1.1rem', lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>{feedbackData.exampleText}</p>
+                          <div style={{ fontSize: '1.1rem', lineHeight: 1.6, whiteSpace: 'pre-wrap' }} className="markdown-body">
+                            <ReactMarkdown remarkPlugins={[remarkGfm, remarkStripHairSpace]}>
+                              {normalizeKoreanMarkdown(feedbackData.exampleText, isSubmitting)}
+                            </ReactMarkdown>
+                          </div>
                         </div>
                       )}
                     </div>
@@ -1220,7 +1227,9 @@ export default function Home() {
                               <div style={{ marginTop: '0.5rem', paddingTop: '1rem', borderTop: '1px solid rgba(255,255,255,0.1)' }}>
                                 <h4 style={{ color: 'var(--secondary)', marginBottom: '0.5rem', fontSize: '0.9rem' }}>피드백</h4>
                                 <div style={{ fontSize: '0.95rem', opacity: 0.8, lineHeight: 1.6 }} className="markdown-body">
-                                  <ReactMarkdown remarkPlugins={[remarkGfm]}>{prac.feedback}</ReactMarkdown>
+                                  <ReactMarkdown remarkPlugins={[remarkGfm, remarkStripHairSpace]}>
+                                    {normalizeKoreanMarkdown(prac.feedback)}
+                                  </ReactMarkdown>
                                 </div>
                               </div>
                             )}
@@ -1228,7 +1237,11 @@ export default function Home() {
                             {prac.exampleText && (
                               <div style={{ marginTop: '0.5rem' }}>
                                 <h4 style={{ color: 'var(--primary-hover)', marginBottom: '0.5rem', fontSize: '0.9rem' }}>모범 답안 예시</h4>
-                                <p style={{ whiteSpace: 'pre-wrap', color: 'var(--primary-hover)' }}>{prac.exampleText}</p>
+                                <div style={{ whiteSpace: 'pre-wrap', color: 'var(--primary-hover)', lineHeight: 1.6 }} className="markdown-body">
+                                  <ReactMarkdown remarkPlugins={[remarkGfm, remarkStripHairSpace]}>
+                                    {normalizeKoreanMarkdown(prac.exampleText)}
+                                  </ReactMarkdown>
+                                </div>
                               </div>
                             )}
 
